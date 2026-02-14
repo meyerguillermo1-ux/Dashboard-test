@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Financeiro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #18181c;
+      --surface-hover: #1f1f24;
+      --border: #2a2a32;
+      --text: #e8e8ed;
+      --text-muted: #8b8b9a;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .upload-area {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .file-input-wrap {
+      position: relative;
+    }
+
+    .file-input-wrap input[type="file"] {
+      position: absolute;
+      width: 0.1px;
+      height: 0.1px;
+      opacity: 0;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .filters label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .filters select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.5rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      min-width: 120px;
+    }
+
+    .filters select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .card-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    .card-value.positive { color: var(--success); }
+    .card-value.negative { color: var(--danger); }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .charts-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .chart-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 280px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-state a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .empty-state a:hover {
+      text-decoration: underline;
+    }
+
+    .file-name {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .template-link {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .template-link a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .template-link a:hover {
+      text-decoration: underline;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Dashboard Financeiro</h1>
+      <div class="upload-area">
+        <div class="file-input-wrap">
+          <input type="file" id="fileInput" accept=".xlsx,.xls" />
+          <label for="fileInput" class="btn btn-primary">📁 Carregar Excel</label>
+        </div>
+        <span class="file-name" id="fileName"></span>
+        <span class="template-link">
+          <a href="#" id="downloadTemplate">Baixar modelo Excel</a>
+        </span>
+      </div>
+    </header>
+
+    <div id="dashboardContent" class="hidden">
+      <div class="filters">
+        <label>Ano:</label>
+        <select id="yearFilter"></select>
+        <label>Mês:</label>
+        <select id="monthFilter"></select>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">Faturamento</div>
+          <div class="card-value" id="faturamento">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Despesas</div>
+          <div class="card-value" id="despesas">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Custos</div>
+          <div class="card-value" id="custos">R$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Lucro</div>
+          <div class="card-value" id="lucro">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>Faturamento vs Despesas + Custos (por mês)</h3>
+          <div class="chart-container">
+            <canvas id="chartBars"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Lucro por mês</h3>
+          <div class="chart-container">
+            <canvas id="chartLucro"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="emptyState" class="empty-state">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      <p><strong>Nenhum arquivo carregado</strong></p>
+      <p>Carregue um arquivo Excel (.xlsx ou .xls) com as colunas: <strong>Data</strong>, <strong>Faturamento</strong>, <strong>Despesas</strong>, <strong>Custos</strong>.</p>
+      <p style="margin-top: 1rem;"><a href="#" id="downloadTemplateEmpty">Baixar modelo Excel</a></p>
+    </div>
+  </div>
+
+  <script>
+    // Formato esperado do Excel: primeira linha = cabeçalhos
+    // Colunas: Data (dd/mm/aaaa), Faturamento, Despesas, Custos
+    const EXPECTED_HEADERS = ['data', 'faturamento', 'despesas', 'custos'];
+    let rawData = [];
+    let chartBars = null;
+    let chartLucro = null;
+
+    function normalizeHeader(str) {
+      if (typeof str !== 'string') return '';
+      return str.toString().trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    }
+
+    function parseNumber(val) {
+      if (val == null || val === '') return 0;
+      if (typeof val === 'number' && !isNaN(val)) return val;
+      const s = String(val).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseDate(val) {
+      if (val == null) return null;
+      if (val instanceof Date) return val;
+      const n = Number(val);
+      if (!isNaN(n) && n > 0) {
+        const d = new Date((n - 25569) * 86400 * 1000);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const s = String(val).trim();
+      const parts = s.split(/[/\-.]/);
+      if (parts.length >= 3) {
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10) - 1;
+        let year = parseInt(parts[2], 10);
+        if (year < 100) year += 2000;
+        const d = new Date(year, month, day);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function loadExcel(file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: '' });
+
+          if (!json.length || !json[0].length) {
+            alert('Planilha vazia ou inválida.');
+            return;
+          }
+
+          const headerRow = json[0].map(normalizeHeader);
+          const dataCol = headerRow.findIndex(h => h === 'data' || h === 'date');
+          const fatCol = headerRow.findIndex(h => h === 'faturamento' || h === 'receita' || h === 'receitas');
+          const desCol = headerRow.findIndex(h => h === 'despesas' || h === 'despesa');
+          const custCol = headerRow.findIndex(h => h === 'custos' || h === 'custo');
+
+          if (dataCol < 0 || fatCol < 0 || desCol < 0 || custCol < 0) {
+            alert('Colunas esperadas: Data, Faturamento, Despesas, Custos. Verifique a primeira linha do Excel.');
+            return;
+          }
+
+          rawData = [];
+          for (let i = 1; i < json.length; i++) {
+            const row = json[i];
+            const date = parseDate(row[dataCol]);
+            if (!date) continue;
+            rawData.push({
+              date,
+              month: date.getMonth(),
+              year: date.getFullYear(),
+              faturamento: parseNumber(row[fatCol]),
+              despesas: parseNumber(row[desCol]),
+              custos: parseNumber(row[custCol]),
+              lucro: parseNumber(row[fatCol]) - parseNumber(row[desCol]) - parseNumber(row[custCol])
+            });
+          }
+
+          document.getElementById('fileName').textContent = file.name;
+          document.getElementById('emptyState').classList.add('hidden');
+          document.getElementById('dashboardContent').classList.remove('hidden');
+          fillYearMonthFilters();
+          applyFilters();
+        } catch (err) {
+          console.error(err);
+          alert('Erro ao ler o arquivo: ' + (err.message || 'arquivo inválido'));
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function fillYearMonthFilters() {
+      const years = [...new Set(rawData.map(r => r.year))].sort((a, b) => b - a);
+      const months = [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+      ];
+
+      const yearSelect = document.getElementById('yearFilter');
+      const monthSelect = document.getElementById('monthFilter');
+
+      yearSelect.innerHTML = '<option value="">Todos</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      monthSelect.innerHTML = '<option value="">Todos</option>' + months.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+
+      if (years.length) yearSelect.value = years[0];
+      monthSelect.value = '';
+
+      yearSelect.onchange = applyFilters;
+      monthSelect.onchange = applyFilters;
+    }
+
+    function getFilteredData() {
+      const year = document.getElementById('yearFilter').value;
+      const month = document.getElementById('monthFilter').value;
+      return rawData.filter(r => {
+        if (year && r.year !== parseInt(year, 10)) return false;
+        if (month !== '' && r.month !== parseInt(month, 10)) return false;
+        return true;
+      });
+    }
+
+    function formatMoney(n) {
+      return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function applyFilters() {
+      const data = getFilteredData();
+      const faturamento = data.reduce((s, r) => s + r.faturamento, 0);
+      const despesas = data.reduce((s, r) => s + r.despesas, 0);
+      const custos = data.reduce((s, r) => s + r.custos, 0);
+      const lucro = data.reduce((s, r) => s + r.lucro, 0);
+
+      document.getElementById('faturamento').textContent = formatMoney(faturamento);
+      document.getElementById('faturamento').className = 'card-value';
+      document.getElementById('despesas').textContent = formatMoney(despesas);
+      document.getElementById('despesas').className = 'card-value';
+      document.getElementById('custos').textContent = formatMoney(custos);
+      document.getElementById('custos').className = 'card-value';
+
+      const lucroEl = document.getElementById('lucro');
+      lucroEl.textContent = formatMoney(lucro);
+      lucroEl.className = 'card-value ' + (lucro >= 0 ? 'positive' : 'negative');
+
+      updateCharts();
+    }
+
+    function getDataByMonth() {
+      const year = document.getElementById('yearFilter').value || null;
+      let data = rawData;
+      if (year) data = data.filter(r => r.year === parseInt(year, 10));
+
+      const byKey = {};
+      const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      data.forEach(r => {
+        const key = `${r.year}-${r.month}`;
+        const label = `${months[r.month]} ${r.year}`;
+        if (!byKey[key]) {
+          byKey[key] = { label, faturamento: 0, despesas: 0, custos: 0, lucro: 0 };
+        }
+        byKey[key].faturamento += r.faturamento;
+        byKey[key].despesas += r.despesas;
+        byKey[key].custos += r.custos;
+        byKey[key].lucro += r.lucro;
+      });
+
+      return Object.keys(byKey).sort().map(k => byKey[k]);
+    }
+
+    function updateCharts() {
+      const series = getDataByMonth();
+      const labels = series.map(s => s.label);
+      const fat = series.map(s => s.faturamento);
+      const desCust = series.map(s => s.despesas + s.custos);
+      const luc = series.map(s => s.lucro);
+
+      if (chartBars) chartBars.destroy();
+      const ctxBars = document.getElementById('chartBars').getContext('2d');
+      chartBars = new Chart(ctxBars, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Faturamento', data: fat, backgroundColor: 'rgba(99, 102, 241, 0.8)', borderColor: '#6366f1', borderWidth: 1 },
+            { label: 'Despesas + Custos', data: desCust, backgroundColor: 'rgba(239, 68, 68, 0.8)', borderColor: '#ef4444', borderWidth: 1 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') } }
+          }
+        }
+      });
+
+      if (chartLucro) chartLucro.destroy();
+      const ctxLucro = document.getElementById('chartLucro').getContext('2d');
+      chartLucro = new Chart(ctxLucro, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{ label: 'Lucro', data: luc, borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.1)', fill: true, tension: 0.3 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') } }
+          }
+        }
+      });
+    }
+
+    function downloadTemplate() {
+      const headers = [['Data', 'Faturamento', 'Despesas', 'Custos']];
+      const sample = [
+        ['01/01/2025', 10000, 2000, 1500],
+        ['15/01/2025', 8500, 1800, 1200],
+        ['01/02/2025', 12000, 2200, 1600]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet([...headers, ...sample]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Dados');
+      XLSX.writeFile(wb, 'modelo_financeiro.xlsx');
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function () {
+      const file = this.files[0];
+      if (file) loadExcel(file);
+    });
+
+    document.getElementById('downloadTemplate').addEventListener('click', function (e) {
+      e.preventDefault();
+      downloadTemplate();
+    });
+    document.getElementById('downloadTemplateEmpty').addEventListener('click', function (e) {
+      e.preventDefault();
+      downloadTemplate();
+    });
+  </script>
+</body>
+</html>
